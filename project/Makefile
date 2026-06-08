@@ -9,7 +9,7 @@
 #   make clean    → remove build/ and bin/
 # ─────────────────────────────────────────────────────────────────────────────
 
-MOXA_ROOT := /home/ahmad/moxa-sysroot
+MOXA_ROOT := /home/<insert_your_actual_username_without_the_brackets>/moxa-sysroot
 
 # ── Toolchain ────────────────────────────────────────────────────────────────
 CROSS  := arm-linux-gnueabihf-
