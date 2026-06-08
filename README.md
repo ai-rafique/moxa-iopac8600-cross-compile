@@ -21,7 +21,8 @@ A step-by-step guide for setting up the ARM cross-compilation toolchain on a Lin
 
 - Ubuntu/Debian Linux host (64-bit)
 - `wget`, `unzip`, `file`, `make` installed
-- The Moxa toolchain package: `moxa-iopac-8600-series-cpu30-toolchain-64bit-software-package-v1.1.zip`
+- The Moxa toolchain package — download from the [Moxa official support page](https://www.moxa.com/en/support/product-support/software-and-documentation/search?psid=49970).
+  Look for **Software Package for ioPAC 8600 Series** → `cpu30 toolchain 64bit` → v1.1 (Jun 05, 2020, 335.4 MB)
 
 ---
 
@@ -39,7 +40,7 @@ This preserves all file permissions, symlinks, and execute bits across the 5000+
 
 ## 2. Extract and Install the Toolchain
 
-Unzip the software package and run the toolchain installer:
+Once downloaded, unzip and run the installer:
 
 ```bash
 unzip moxa-iopac-8600-series-cpu30-toolchain-64bit-software-package-v1.1.zip
@@ -226,6 +227,8 @@ LED test    : GREEN -> RED -> OFF
   Cross-compile: SUCCESS
 =================================
 ```
+
+---
 
 ## Useful Device Commands
 
