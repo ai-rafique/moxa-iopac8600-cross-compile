@@ -21,8 +21,7 @@ A step-by-step guide for setting up the ARM cross-compilation toolchain on a Lin
 
 - Ubuntu/Debian Linux host (64-bit)
 - `wget`, `unzip`, `file`, `make` installed
-- The Moxa toolchain package — download from the [Moxa official support page](https://www.moxa.com/en/support/product-support/software-and-documentation/search?psid=49970).
-  Look for **Software Package for ioPAC 8600 Series** → `cpu30 toolchain 64bit` → v1.1 (Jun 05, 2020, 335.4 MB)
+- The Moxa toolchain package: `moxa-iopac-8600-series-cpu30-toolchain-64bit-software-package-v1.1.zip`
 
 ---
 
@@ -40,7 +39,7 @@ This preserves all file permissions, symlinks, and execute bits across the 5000+
 
 ## 2. Extract and Install the Toolchain
 
-Once downloaded, unzip and run the installer:
+Unzip the software package and run the toolchain installer:
 
 ```bash
 unzip moxa-iopac-8600-series-cpu30-toolchain-64bit-software-package-v1.1.zip
@@ -97,55 +96,61 @@ The Makefile below is the **single source of truth** for building any ioPAC 8600
 # Moxa ioPAC 8600 CPU30 — Cross-Compile Makefile
 # Host compiler : arm-linux-gnueabihf-g++ (GCC 5.1.1)
 # Target        : ARMv7 / Linux 4.1.15 PREEMPT_RT
+#
+# Targets:
+#   make          → bin/app  (release)
+#   make debug    → bin/app-debug
+#   make clean    → remove build/ and bin/
 # ─────────────────────────────────────────────────────────────────────────────
 
-CROSS       := arm-linux-gnueabihf-
-CXX         := $(CROSS)g++
-STRIP       := $(CROSS)strip
+MOXA_ROOT := /home/<your-username>/moxa-sysroot
 
-MOXA_ROOT   := /usr/local/arm-linux
-SYSROOT     := /home/<your-username>/moxa-sysroot
+# ── Toolchain ────────────────────────────────────────────────────────────────
+CROSS  := arm-linux-gnueabihf-
+CXX    := $(CROSS)g++
+STRIP  := $(CROSS)strip
 
-INC         := -I$(MOXA_ROOT)/include \
-               -I$(MOXA_ROOT)/include/RTU \
-               -Iinclude
+# ── Flags ────────────────────────────────────────────────────────────────────
+INC := -I$(MOXA_ROOT)/include \
+       -I$(MOXA_ROOT)/include/RTU
 
-LIBDIRS     := -L$(MOXA_ROOT)/lib \
-               -L$(MOXA_ROOT)/lib/RTU \
-               -L$(SYSROOT)/usr/lib
+LIBDIRS   := -L$(MOXA_ROOT)/lib -L$(MOXA_ROOT)/lib/RTU
+MOXA_LIBS := -lmoxa_rtu -lrtu_common -ltag -lmxml -lpthread
+RPATH     := -Wl,-rpath,/lib/RTU/
+LDFLAGS   := $(LIBDIRS) $(MOXA_LIBS) $(RPATH) -Wl,--allow-shlib-undefined
 
-MOXA_LIBS   := -lmoxa_rtu -lrtu_common -ltag -lmxml -lpthread
-RPATH       := -Wl,-rpath,/lib/RTU/
-LDFLAGS     := $(LIBDIRS) $(MOXA_LIBS) $(RPATH) -Wl,--allow-shlib-undefined
+CXXFLAGS     := -Wall -Wextra -O2 -std=c++11 -pthread $(INC)
+CXXFLAGS_DBG := -Wall -Wextra -O0 -ggdb -std=c++11 -pthread $(INC)
 
-SRCS        := $(wildcard src/*.cpp)
-OBJS        := $(patsubst src/%.cpp,build/%.o,$(SRCS))
-TARGET      := bin/app
+# ── Sources ───────────────────────────────────────────────────────────────────
+SRCS := $(wildcard src/*.cpp)
+OBJS := $(patsubst src/%.cpp,build/%.o,$(SRCS))
 
-CXXFLAGS    := -Wall -Wextra -O2 -std=c++11 $(INC)
-CXXFLAGS_D  := -Wall -Wextra -O0 -ggdb -std=c++11 $(INC)
+# ── Targets ───────────────────────────────────────────────────────────────────
+.PHONY: all debug clean
 
-.PHONY: all release debug clean
+all: bin/app
 
-all: release
-
-release: $(OBJS) | bin
-	$(CXX) $(CXXFLAGS) -o $(TARGET) $^ $(LDFLAGS)
-	$(STRIP) $(TARGET)
-	@echo "[OK] Release build → $(TARGET)"
-
-debug: $(SRCS) | bin
-	$(CXX) $(CXXFLAGS_D) -o $(TARGET)-debug $^ $(LDFLAGS)
-	@echo "[OK] Debug build  → $(TARGET)-debug"
-
-build/%.o: src/%.cpp | build
-	$(CXX) $(CXXFLAGS) -c $< -o $@
+debug: bin/app-debug
 
 build bin:
 	mkdir -p $@
 
+build/%.o: src/%.cpp | build
+	$(CXX) $(CXXFLAGS) -c $< -o $@
+
+bin/app: $(OBJS) | bin
+	$(CXX) $(CXXFLAGS) -o $@ $^ $(LDFLAGS)
+	$(STRIP) --strip-unneeded $@
+	@echo "[OK] Release build → $@"
+
+bin/app-debug: $(SRCS) | bin
+	$(CXX) $(CXXFLAGS_DBG) -o $@ $^ $(LDFLAGS)
+	@echo "[OK] Debug build → $@"
+
 clean:
 	rm -rf build bin
+	@echo "Cleaned."
 ```
 
 > **Note:** Always run `make` from the project root directory.
@@ -230,6 +235,7 @@ LED test    : GREEN -> RED -> OFF
 | `file <binary>` | Confirm ARM ELF architecture |
 | `systemctl start vsftpd.service` | Start FTP server for file transfer |
 | `hwclock -r` | Read hardware RTC |
+| `setdef` | Factory reset and reboot |
 
 ---
 
